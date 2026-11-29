@@ -6,7 +6,7 @@ app.use(express.json())
 app.get("/api/get",(req,res)=>{
     res.status(200).json({
         sucess: true,
-        message: "ok success"
+        message: "ok successful"
     })
 })
 
