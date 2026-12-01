@@ -1,41 +1,39 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import API from "../components/api";
 
-import { useNavigate,useLocation } from 'react-router-dom';
 function Login() {
-  
-  // const[email, setEmail] = useState('');
-  // const[password, setPassword] = useState('');
-  const location=useLocation()
-  const navigate=useNavigate()
-  const[logindata,setLogindata]=useState({
-    username:"",
-    password:""
-  })
 
-  function handlechange(e) {
-    setLogindata({
-        ...logindata,
-        [e.target.name] : e.target.value
+    const navigate = useNavigate();
+
+    const [logindata, setLogindata] = useState({
+        email: "",
+        password: ""
     });
-}
 
-  
-  const handleSubmit = (e) => {
-    
+    function print() {
+    console.log("Printing inside print function");
+    console.log(logindata);
+  }
+  function handlechange(e){
+    setLogindata({
+      ...logindata,
+      [e.target.name]:e.target.value
+    });
+  }
+ const handleSubmit = async(e)=>{
+    //const registerdata=location.state
     e.preventDefault();
-    const registerdata=location.state
-    if(logindata.username===registerdata.name && logindata.password===registerdata.password){
-      console.log("registerdata",registerdata)
-      console.log("logindata",logindata)
-      console.log("login successful")
-      navigate("/dashboard",{
-        state:logindata
-      })
-    }else{
-      console.log("invalid credentials")
+    try{
+      const response=await API.post("/api/users/login",logindata)
+      if(response.data.success===true){
+      alert("Login successful");
+      navigate("/dashboard",{state:response.data.user})
+      }
     }
-    
-
+    catch(error){
+      console.log(error)
+    }
   }
  return (
     <div className="min-h-screen flex justify-center items-center bg-gray-100 px-4">
@@ -43,7 +41,7 @@ function Login() {
         <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-lg w-full max-w-xs border border-black">
         <h2 className="text-2xl font-bold text-center mb-6">Login</h2>
             <label htmlFor="username" className="block mb-2 font-semibold">Username</label>
-            <input type="text" id="username" name="username" required placeholder="Enter your username" onChange={handlechange} className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="email" id="username" name="email" required placeholder="Enter your username" onChange={handlechange} className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
 
             <label htmlFor="password" className="block mb-2 font-semibold">Password</label>
             <input type="password" id="password" name="password" required placeholder="Enter your password" onChange={handlechange} className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />

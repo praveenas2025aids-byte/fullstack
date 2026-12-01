@@ -1,9 +1,27 @@
 const mongoose = require("mongoose");
+
 const userSchema = new mongoose.Schema({
-    name: String,
-    email: String,
-    password: String,
-    age: Number
+    name: {
+        type : String,
+        required : true,
+        minlength : [3,"Name must be 3 characters"]
+    },
+    email: {
+        type : String,
+        required : true,
+        lowercase : true,
+        trim : true
+    },
+    password: {
+        type : String,
+        required : true,
+        min : [8,"password must be 8 characters"]
+    },
+    age: {
+        type : Number,
+        required : true ,
+        min : 18
+    }
 })
 
-module.exports = mongoose.model("User", userSchema);
+module.exports = mongoose.model("User", userSchema); 

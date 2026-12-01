@@ -14,10 +14,10 @@ function Register(){
         console.log(data)
         
         try{
-            const response=await API.post("api/users/register",data);
+            const response = await API.post("/api/users/register", data);
             if(response.data.success==true){
                  alert("registration success")
-                 navigate("/");
+                 navigate("/",{state:data});
             }
         }catch(error) {
            console.log(error.response.data);
