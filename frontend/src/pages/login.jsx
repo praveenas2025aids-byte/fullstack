@@ -40,8 +40,8 @@ function Login() {
 
         <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-lg w-full max-w-xs border border-black">
         <h2 className="text-2xl font-bold text-center mb-6">Login</h2>
-            <label htmlFor="username" className="block mb-2 font-semibold">Username</label>
-            <input type="email" id="username" name="email" required placeholder="Enter your username" onChange={handlechange} className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label htmlFor="email" className="block mb-2 font-semibold">Username</label>
+            <input type="email" id="email" name="email" required placeholder="Enter your username" onChange={handlechange} className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
 
             <label htmlFor="password" className="block mb-2 font-semibold">Password</label>
             <input type="password" id="password" name="password" required placeholder="Enter your password" onChange={handlechange} className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
