@@ -1,9 +1,10 @@
-import { useState } from "react";
 import { useEffect } from "react";
 import API from "../../components/api";
+import { useState } from "react";
+
 function Userdetails() {
-    const[userData,setuserData]=useState([])
-    useEffect( () => {
+    const [userdata, setUserdata] = useState([]);
+      useEffect( () => {
         const getdata = async()=>{
             try {
               const token = localStorage.getItem("token")
@@ -24,9 +25,6 @@ function Userdetails() {
         getdata()
       }, []);
 
-
-
-
     return ( 
         <div>
             <h1>Admin page</h1>
@@ -41,16 +39,15 @@ function Userdetails() {
                     </tr>
                 </thead>
                 <tbody>
-                    {userData.map((user,index)=>(
-                        <tr key = {user._id}>
-                            <td>{index+1}</td>
-                            <td>{user._id}</td>
-                            <td>{user.name}</td>
-                            <td>{user.email}</td>
-                            <td>{user.age}</td>
+                    {userdata.map((user, index) => (
+                        <tr key={user._id}>
+                        <td>{index + 1}</td>
+                        <td>{user._id}</td>
+                        <td>{user.name}</td>
+                        <td>{user.email}</td>
+                        <td>{user.age}</td>
                         </tr>
-                    ))
-                    }
+                        ))}
 
                 </tbody>
             </table>
