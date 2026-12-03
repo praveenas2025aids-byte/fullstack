@@ -1,7 +1,7 @@
 function AdminSettings() {
     return ( 
         <div>
-            <h1>Setting Page</h1>
+            <h1>Settings Page</h1>
         </div>
      );
 }
