@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route} from "react-router-dom";
 
 import Login from "./pages/login";
 import Projects from "./pages/projects";
-import Tasks from "./pages/Tasks";
+import Tasks from "./pages/tasks";
 import Team from "./pages/team";
 import Clients from "./pages/clients";
 import Dashboard from "./pages/dashboard";
