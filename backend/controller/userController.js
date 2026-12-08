@@ -1,66 +1,69 @@
-const User = require("../models/user");
-const { GetObjectCommand } = require("@aws-sdk/client-s3");
+const User = require("../models/user")
+
 const { PutObjectCommand } = require("@aws-sdk/client-s3");
 const crypto = require("crypto");
 const s3 = require("../config/s3");
+
+const { GetObjectCommand } = require("@aws-sdk/client-s3");
+
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
-const getusers = async(req,res)=>{
+
+
+const getusers = async(req,res) => {
     try{
-        const users =  await User.find().select("-password")
-         res.status(200).json({
-            success : true,
-            message : "data fetched",
-            data:users
+        const users = await User.find().select("-password")
+        res.status(200).json({
+            success: true,
+            message: "data fetched",
+            data: users
         })
-    }catch(error){
+    } catch(error){
         res.status(500).json({
-            success : false,
-            message : "data not fetched"
+            success: false,
+            message: error.message
         })
     }
 }
 
-const getuserbyId = async(req,res)=>{
+const getuserbyId = async (req, res) =>{
     try{
         const userdata = await User.findById(req.user.id).select("-password");
+        
         res.status(200).json({
-            success:true,
-            message : "data fetched successfully",
-            data : userdata
+            success: true,
+            message: "data fetched successfully",
+            data: userdata
         })
     }catch(error){
         res.status(500).json({
             success:false,
-            message:error.message
+            message: error.message
         })
     }
 }
 
+const updateuserprofile = async(req,res,next) => {
+    try{
+        const {id, name, email, age} = req.body;
 
-const updateuserprofile = async (req, res, next) => {
-    try {
-        const { id, name, email, age } = req.body;
-
-        const update = {};
-
-        if (id === undefined) {
+        const update = {}
+        if(id===undefined) {
             return res.status(400).json({
                 success: false,
-                message: "Need id to update"
-            });
+                message: "need id to update"
+            })
         }
+        if(name!==undefined) update.name=name;
+        if(email!==undefined) update.email=email;
+        if(age!==undefined) update.age=age;
 
-        if (name !== undefined) update.name = name;
-        if (email !== undefined) update.email = email;
-        if (age !== undefined) update.age = age;
-
-        if (Object.keys(update).length === 0) {
+        if(Object.keys(update).length===0){
             return res.status(400).json({
-                success: false,
-                message: "No valid data"
-            });
+                success:false,
+                message: "No valid fileds provided for update || no new data to update"
+            })
         }
-
+        console.log(update)
         const updateduser = await User.findByIdAndUpdate(
             id,
             update,
@@ -68,30 +71,25 @@ const updateuserprofile = async (req, res, next) => {
                 new: true,
                 runValidators: true
             }
-        ).select("-password");
-
-        if (!updateduser) {
+        ).select("-password")
+        if(!updateduser){
             return res.status(404).json({
                 success: false,
-                message: "User not found"
-            });
+                message:"no user id found"
+            })
         }
-
         res.status(200).json({
-            success: true,
-            message: "Data updated successfully",
+            success:true,
+            message: "data updated",
             data: updateduser
-        });
-
+        })
+    }catch(error){
+        next(error)
     }
-    catch (error) {
-        next(error);
-    }
-};
+}
 
 
-
-const uploadProfilePhoto = async (req, res) => {
+const uploadProfilePhoto = async (req, res,next) => {
   try {
     // Check whether an image was uploaded
     if (!req.file) {
@@ -189,7 +187,5 @@ const getProfilePhoto = async (req, res) => {
     });
   }
 };
-
-
 
 module.exports = {getusers, getuserbyId, updateuserprofile, uploadProfilePhoto, getProfilePhoto}

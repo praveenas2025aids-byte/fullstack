@@ -8,12 +8,12 @@ const authRoutes = require("./routes/authRoutes")
 const errormiddleware = require("./middleware/errorhanlingmiddleware")
 const limiter = require("./middleware/ratelimitmiddleware")
 dotenv.config()
-connectDB()
 
+connectDB()
 const app = express()
 
 const allowedorigins = [
-    "http://localhost:5173"
+    "http://localhost:5173","https://fullstack-qfjl.vercel.app"
 ]
 
 const corsOptions = {
@@ -32,8 +32,8 @@ app.use(cors(corsOptions))
 
 app.use(express.json())
 app.use(limiter)
-app.use("/api/auth", limiter,authRoutes)
-app.use("/api/users",limiter,userRoutes)
+app.use("/api/auth", authRoutes)
+app.use("/api/users",userRoutes)
 
 
 app.use(errormiddleware)

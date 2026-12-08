@@ -1,10 +1,11 @@
 
+const errormiddleware = (err, req, res, next) => {
+    const statuscode = err.statusCode || 500;
 
-const errormiddleware =(err , req, res, next) =>{
-    const statuscode = err.statusCode || 500 ;
-    res.statuscode.json({
-        success : fales,
-        message : err.message || "Internal server error"
-    })
-    }
-module.exports = errormiddleware
+    res.status(statuscode).json({
+        success: false,
+        message: err.message || "Internal server error"
+    });
+};
+
+module.exports = errormiddleware;
