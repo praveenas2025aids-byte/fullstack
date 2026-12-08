@@ -1,7 +1,7 @@
 function Calender() {
     return (
         <div>
-            <h1>Calender Page</h1>
+            <h1>Calenders Page</h1>
         </div>
     );
 }
