@@ -83,7 +83,7 @@ function CreateTask() {
                         <select name="assignedTo" value={formData.assignedTo} onChange={handleChange} required className="w-full border border-gray-300 rounded-lg p-3 outline-none focus:ring-2 focus:ring-purple-500">
                             <option value="">Select User</option>
                             {users.map((user) => (
-                                <option key={user._id} value={user._id}>{user.name}</option>
+                                <option key={user._id} value={user._id}>{user.name} ({user.email})</option>
                             ))}
                         </select>
                     </div>

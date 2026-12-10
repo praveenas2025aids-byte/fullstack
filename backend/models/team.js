@@ -1,18 +1,29 @@
+const mongoose = require("mongoose");
 
-const express = require("express");
-const router = express.Router();
+const teamSchema = new mongoose.Schema({
+    teamName: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    description: {
+        type: String,
+        required: true
+    },
+    teamLeader: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    },
+    members: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
+    createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    }
+});
 
-const { createTeam, getAllTeams, updateTeam, deleteTeam } = require("../controller/teamController");
-
-const authmiddleware = require("../middleware/authmiddleware");
-const authorizedrole = require("../middleware/rolemiddleware");
-
-router.post("/create", authmiddleware, authorizedrole("admin"), createTeam);
-
-router.get("/all", authmiddleware, authorizedrole("admin"), getAllTeams);
-
-router.put("/update/:id", authmiddleware, authorizedrole("admin"), updateTeam);
-
-router.delete("/delete/:id", authmiddleware, authorizedrole("admin"), deleteTeam);
-
-module.exports = router;
+module.exports = mongoose.model("Team", teamSchema);

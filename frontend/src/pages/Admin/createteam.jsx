@@ -122,7 +122,7 @@ function CreateTeam() {
                             <select value={teamLeader} onChange={(e) => setTeamLeader(e.target.value)} required className="w-full border rounded-lg p-3">
                                 <option value="">Select Team Leader</option>
                                 {users.filter((user) => members.includes(user._id)).map((user) => (
-                                    <option key={user._id} value={user._id}>{user.name}</option>
+                                    <option key={user._id} value={user._id}>{user.name} - {user.email}</option>
                                 ))}
                             </select>
                         </div>

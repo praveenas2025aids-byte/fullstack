@@ -5,7 +5,7 @@ import Teams from "./pages/Admin/teams";
 import Login from "./pages/login";
 import Projects from "./pages/projects";
 import Tasks from "./pages/tasks";
-import Team from "./pages/team";
+
 import Clients from "./pages/clients";
 import Dashboard from "./pages/dashboard";
 import Calender from "./pages/calender";
@@ -21,6 +21,10 @@ import EditTask from "./pages/Admin/edittask";
 import CreateProject from "./pages/Admin/createproject";
 import AdminProjects from "./pages/Admin/projects";
 import MyProjects from "./pages/myprojects";
+import EditTeam from "./pages/Admin/editteam";
+import EditProject from "./pages/Admin/editproject";
+
+
 
 
 function App() {
@@ -30,7 +34,7 @@ function App() {
          <Route path="/" element={<Login/>} />
         <Route path="/projects" element={<Projects/>} />
         <Route path="/tasks" element={<Tasks/>} />
-        <Route path="/team" element={<Team/>} />
+        
         <Route path="/clients" element={<Clients/>} />
         <Route path="/dashboard" element={<Dashboard/>} />
         <Route path="/calender" element={<Calender/>} />
@@ -48,6 +52,10 @@ function App() {
           <Route path="teams" element={<Teams/>} />
           <Route path="createproject" element={<CreateProject />} />
           <Route path="projects" element={<AdminProjects />} />
+          <Route path="editteam/:id" element={<EditTeam />} />
+          <Route path="editproject/:id" element={<EditProject />} />
+
+
         </Route>
       </Routes>
     </BrowserRouter>

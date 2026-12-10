@@ -4,62 +4,82 @@ import { useNavigate } from "react-router-dom";
 import API from "../../components/api";
 
 function Teams() {
-    const [teams, setTeams] = useState([]);
     const navigate = useNavigate();
+    const [teams, setTeams] = useState([]);
+
+    const fetchTeams = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const response = await API.get("/api/teams/all", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            setTeams(response.data.data);
+        } catch (error) {
+            console.log(error.response?.data || error.message);
+        }
+    };
 
     useEffect(() => {
-        const fetchTeams = async () => {
-            try {
-                const token = localStorage.getItem("token");
-
-                const response = await API.get("/api/teams/all", {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-
-                setTeams(response.data.data);
-
-            } catch (error) {
-                console.error(error.response?.data || error.message);
-            }
-        };
-
         fetchTeams();
     }, []);
+
+    const handleDelete = async (id) => {
+        const confirmDelete = window.confirm("Are you sure you want to delete this team?");
+
+        if (!confirmDelete) return;
+
+        try {
+            const token = localStorage.getItem("token");
+            const response = await API.delete(`/api/teams/delete/${id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            alert(response.data.message);
+            fetchTeams();
+        } catch (error) {
+            alert(error.response?.data?.message || "Team deletion failed");
+        }
+    };
 
     return (
         <div className="min-h-screen bg-gray-100 p-6">
             <div className="max-w-6xl mx-auto">
+
                 <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold">All Teams</h2>
-                    <button onClick={() => navigate("/admin/createteam")} className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg">+ Create Team</button>
+                    <button onClick={() => navigate("/admin/createteam")} className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg">Create Team</button>
                 </div>
 
-                {teams.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {teams.map((team) => (
-                            <div key={team._id} className="bg-white rounded-xl shadow-md p-5 border">
-                                <h3 className="text-xl font-bold mb-2">{team.teamName}</h3>
-                                <p className="text-gray-600 mb-4">{team.description}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {teams.map((team) => (
+                        <div key={team._id} className="bg-white p-5 rounded-xl shadow-md">
 
-                                <p className="font-semibold mb-2">Team Leader</p>
-                                <p className="text-gray-700 mb-4">{team.teamLeader?.name}</p>
+                            <h3 className="text-xl font-bold mb-2">{team.teamName}</h3>
+                            <p className="text-gray-600 mb-3">{team.description}</p>
 
-                                <p className="font-semibold mb-2">Team Members ({team.members?.length || 0})</p>
+                            <p className="font-semibold">Team Leader: <span className="font-normal">{team.teamLeader?.name}</span></p>
 
-                                <div className="space-y-2">
-                                    {team.members?.map((member) => (
-                                        <div key={member._id} className="bg-gray-100 rounded-lg p-2">
-                                            <p className="font-medium">{member.name}</p>
-                                            <p className="text-sm text-gray-500">{member.email}</p>
-                                        </div>
-                                    ))}
-                                </div>
+                            <p className="font-semibold mt-2">Members:</p>
+                            <ul className="list-disc ml-6 text-gray-600">
+                                {team.members?.map((member) => (
+                                    <li key={member._id}>{member.name} - {member.email}</li>
+                                ))}
+                            </ul>
+
+                            <div className="flex gap-3 mt-5">
+                                <button onClick={() => navigate(`/admin/editteam/${team._id}`)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Edit</button>
+                                <button onClick={() => handleDelete(team._id)} className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg">Delete</button>
                             </div>
-                        ))}
-                    </div>
-                ) : (
-                    <p className="bg-white p-6 rounded-lg text-center text-gray-500">No teams found.</p>
+
+                        </div>
+                    ))}
+                </div>
+
+                {teams.length === 0 && (
+                    <p className="text-center text-gray-500 mt-10">No teams found</p>
                 )}
+
             </div>
         </div>
     );

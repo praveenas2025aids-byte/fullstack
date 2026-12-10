@@ -2,12 +2,7 @@
 const express = require("express");
 const router = express.Router();
 
-const {
-    createProject,
-    getAllProjects,
-    getMyProjects,
-    updateProjectStatus
-} = require("../controller/projectController");
+const { createProject, getAllProjects, getMyProjects, updateProjectStatus, updateProject, deleteProject } = require("../controller/projectController");
 
 const authmiddleware = require("../middleware/authmiddleware");
 const authorizedrole = require("../middleware/rolemiddleware");
@@ -24,4 +19,7 @@ router.get("/myprojects", authmiddleware, getMyProjects);
 // Student - Update Project Status
 router.put("/status/:id", authmiddleware, updateProjectStatus);
 
+
+router.put("/update/:id", authmiddleware, authorizedrole("admin"), updateProject);
+router.delete("/delete/:id", authmiddleware, authorizedrole("admin"), deleteProject);
 module.exports = router;
