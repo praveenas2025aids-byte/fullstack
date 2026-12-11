@@ -8,42 +8,22 @@ const projectSchema = new mongoose.Schema({
         trim: true
     },
 
-    description: {
-        type: String,
-        required: true
-    },
-
     assignmentType: {
         type: String,
         enum: ["Individual", "Team"],
         required: true
     },
 
-    assignedTo: [{
+    assignedTo: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "User"
-    }],
+        ref: "User",
+        default: null
+    },
 
     teamId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Team",
         default: null
-    },
-
-    status: {
-        type: String,
-        enum: ["Pending", "In Progress", "Completed"],
-        default: "Pending"
-    },
-
-    startDate: {
-        type: Date,
-        required: true
-    },
-
-    dueDate: {
-        type: Date,
-        required: true
     },
 
     createdBy: {

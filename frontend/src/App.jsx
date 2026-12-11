@@ -4,7 +4,7 @@ import CreateTeam from "./pages/Admin/createteam";
 import Teams from "./pages/Admin/teams";
 import Login from "./pages/login";
 import Projects from "./pages/projects";
-import Tasks from "./pages/tasks";
+
 
 import Clients from "./pages/clients";
 import Dashboard from "./pages/dashboard";
@@ -33,7 +33,7 @@ function App() {
       <Routes>
          <Route path="/" element={<Login/>} />
         <Route path="/projects" element={<Projects/>} />
-        <Route path="/tasks" element={<Tasks/>} />
+      
         
         <Route path="/clients" element={<Clients/>} />
         <Route path="/dashboard" element={<Dashboard/>} />

@@ -7,12 +7,9 @@ function CreateProject() {
     const navigate = useNavigate();
 
     const [projectTitle, setProjectTitle] = useState("");
-    const [description, setDescription] = useState("");
     const [assignmentType, setAssignmentType] = useState("Individual");
     const [assignedTo, setAssignedTo] = useState("");
     const [teamId, setTeamId] = useState("");
-    const [startDate, setStartDate] = useState("");
-    const [dueDate, setDueDate] = useState("");
 
     const [users, setUsers] = useState([]);
     const [teams, setTeams] = useState([]);
@@ -26,7 +23,7 @@ function CreateProject() {
                 const userResponse = await API.get("/api/users/getUsers", config);
                 const teamResponse = await API.get("/api/teams/all", config);
 
-                setUsers(userResponse.data.data);
+                setUsers(userResponse.data.data.filter(user => user.role !== "admin"));
                 setTeams(teamResponse.data.data);
             } catch (error) {
                 console.log(error.response?.data || error.message);
@@ -44,11 +41,8 @@ function CreateProject() {
 
             const projectData = {
                 projectTitle,
-                description,
                 assignmentType,
-                startDate,
-                dueDate,
-                assignedTo: assignmentType === "Individual" ? [assignedTo] : [],
+                assignedTo: assignmentType === "Individual" ? assignedTo : null,
                 teamId: assignmentType === "Team" ? teamId : null
             };
 
@@ -72,13 +66,8 @@ function CreateProject() {
                 <form onSubmit={handleSubmit} className="space-y-4">
 
                     <div>
-                        <label className="block font-semibold mb-2">Project Title</label>
-                        <input type="text" value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder="Enter project title" required className="w-full border rounded-lg p-3 focus:ring-2 focus:ring-purple-500 outline-none" />
-                    </div>
-
-                    <div>
-                        <label className="block font-semibold mb-2">Description</label>
-                        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Enter project description" required className="w-full border rounded-lg p-3 focus:ring-2 focus:ring-purple-500 outline-none" />
+                        <label className="block font-semibold mb-2">Project Name</label>
+                        <input type="text" value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder="Enter project name" required className="w-full border rounded-lg p-3 focus:ring-2 focus:ring-purple-500 outline-none" />
                     </div>
 
                     <div>
@@ -94,7 +83,7 @@ function CreateProject() {
                             <label className="block font-semibold mb-2">Select Student</label>
                             <select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} required className="w-full border rounded-lg p-3">
                                 <option value="">Select student</option>
-                                {users.filter((user) => user.role !== "admin").map((user) => (
+                                {users.map((user) => (
                                     <option key={user._id} value={user._id}>{user.name} - {user.email}</option>
                                 ))}
                             </select>
@@ -112,16 +101,6 @@ function CreateProject() {
                             </select>
                         </div>
                     )}
-
-                    <div>
-                        <label className="block font-semibold mb-2">Start Date</label>
-                        <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required className="w-full border rounded-lg p-3" />
-                    </div>
-
-                    <div>
-                        <label className="block font-semibold mb-2">Due Date</label>
-                        <input type="date" value={dueDate} min={startDate} onChange={(e) => setDueDate(e.target.value)} required className="w-full border rounded-lg p-3" />
-                    </div>
 
                     <button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 rounded-lg">Create Project</button>
 

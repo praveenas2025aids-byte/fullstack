@@ -3,13 +3,11 @@ import { useEffect, useState } from "react";
 import API from "../components/api";
 
 function Dashboard() {
-
     const [userData, setUserdata] = useState({});
     const [tasks, setTasks] = useState([]);
-    const [projects, setProjects] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-
         const getdata = async () => {
             try {
                 const token = localStorage.getItem("token");
@@ -18,12 +16,11 @@ function Dashboard() {
                     headers: { Authorization: `Bearer ${token}` }
                 });
 
-                if (response.data.success === true) {
+                if (response.data.success) {
                     setUserdata(response.data.data);
                 }
-
             } catch (error) {
-                console.error(error);
+                console.error("Student details error:", error);
             }
         };
 
@@ -35,50 +32,45 @@ function Dashboard() {
                     headers: { Authorization: `Bearer ${token}` }
                 });
 
-                setTasks(response.data.data);
-
+                setTasks(response.data.data || []);
             } catch (error) {
-                console.error(error);
-            }
-        };
-
-        const getProjects = async () => {
-            try {
-                const token = localStorage.getItem("token");
-
-                const response = await API.get("/api/projects/myprojects", {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-
-                setProjects(response.data.data);
-
-            } catch (error) {
-                console.error(error);
+                console.error("Task fetching error:", error);
+            } finally {
+                setLoading(false);
             }
         };
 
         getdata();
         getTasks();
-        getProjects();
-
     }, []);
 
-    // Update Task Status
-    const handleStatusChange = async (id, newStatus) => {
+    const handleStatusChange = async (taskId, newStatus) => {
         try {
             const token = localStorage.getItem("token");
 
-            const response = await API.put(`/api/tasks/status/${id}`, {
-                status: newStatus,
-                updatedAt: new Date().toISOString()
+            const response = await API.put(`/api/tasks/status/${taskId}`, {
+                status: newStatus
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            setTasks((prevTasks) =>
-                prevTasks.map((task) =>
-                    task._id === id ? { ...task, status: newStatus } : task
-                )
+            setTasks(prevTasks =>
+                prevTasks.map(task => {
+                    if (task._id !== taskId) return task;
+
+                    if (task.assignmentType === "Team") {
+                        return {
+                            ...task,
+                            individualWorks: task.individualWorks.map(work =>
+                                work.assignedTo?._id === userData._id
+                                    ? { ...work, status: newStatus }
+                                    : work
+                            )
+                        };
+                    }
+
+                    return { ...task, status: newStatus };
+                })
             );
 
             alert(response.data.message);
@@ -88,134 +80,90 @@ function Dashboard() {
         }
     };
 
-    // Update Project Status
-    const handleProjectStatusChange = async (id, newStatus) => {
-        try {
-            const token = localStorage.getItem("token");
-
-            const response = await API.put(`/api/projects/status/${id}`, {
-                status: newStatus
-            }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-
-            setProjects((prevProjects) =>
-                prevProjects.map((project) =>
-                    project._id === id ? { ...project, status: newStatus } : project
-                )
-            );
-
-            alert(response.data.message);
-
-        } catch (error) {
-            alert(error.response?.data?.message || "Project status update failed");
-        }
-    };
-
     return (
-        <div className="min-h-screen bg-gray-100 p-6">
+        <div className="min-h-screen bg-gray-100 p-6 md:p-10">
+            <div className="max-w-6xl mx-auto">
 
-            <div className="max-w-6xl mx-auto bg-white p-6 rounded-xl shadow-md">
-
-                {/* Student Details */}
-                <h2 className="text-2xl font-bold mb-5">Student Details</h2>
-
-                <p>Name: {userData.name}</p>
-                <p>Email: {userData.email}</p>
-                <p>Age: {userData.age}</p>
-                <p>Role: {userData.role}</p>
-
-                <hr className="my-6" />
-
-                {/* Assigned Tasks */}
-                <h2 className="text-2xl font-bold mb-5">My Assigned Tasks</h2>
-
-                {tasks.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-                        {tasks.map((task) => (
-                            <div key={task._id} className="border border-gray-200 rounded-lg p-5 shadow-sm">
-
-                                <h3 className="text-xl font-semibold mb-2">{task.title}</h3>
-
-                                <p className="text-gray-600 mb-3">{task.description}</p>
-
-                                <p className="mb-2">Category: {task.category}</p>
-
-                                <p className="mb-2">Start Date: {new Date(task.startDate).toLocaleDateString()}</p>
-
-                                <p className="mb-4">Due Date: {new Date(task.dueDate).toLocaleDateString()}</p>
-
-                                <label className="block font-semibold mb-2">Update Status</label>
-
-                                <select value={task.status} onChange={(e) => handleStatusChange(task._id, e.target.value)} className="w-full border-2 border-purple-500 bg-purple-50 rounded-lg p-3 text-gray-800 cursor-pointer focus:ring-2 focus:ring-purple-400 outline-none">
-                                    <option value="Pending">Pending</option>
-                                    <option value="In Progress">In Progress</option>
-                                    <option value="Completed">Completed</option>
-                                </select>
-
-                            </div>
-                        ))}
-
-                    </div>
-                ) : (
-                    <p className="text-gray-500">No tasks assigned to you.</p>
-                )}
-
-                <hr className="my-6" />
-
-                {/* My Projects */}
-                <div className="flex justify-between items-center mb-5">
-                    <h2 className="text-2xl font-bold">My Projects</h2>
+                <div className="bg-white p-6 rounded-xl shadow-md mb-8">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-5">Student Details</h2>
+                    <p className="mb-2 text-gray-700">Name: {userData.name}</p>
+                    <p className="mb-2 text-gray-700">Email: {userData.email}</p>
+                    <p className="mb-2 text-gray-700">Age: {userData.age}</p>
+                    <p className="text-gray-700">Role: {userData.role}</p>
                 </div>
 
-                {projects.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <h2 className="text-2xl font-bold text-gray-800 mb-6">My Assigned Tasks</h2>
 
-                        {projects.map((project) => (
-                            <div key={project._id} className="border border-gray-200 rounded-lg p-5 shadow-sm">
+                {loading ? (
+                    <p className="text-gray-500">Loading tasks...</p>
+                ) : tasks.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-                                <h3 className="text-xl font-semibold mb-2">{project.projectTitle}</h3>
+                        {tasks.map(task => (
+                            <div key={task._id} className="bg-white p-6 rounded-xl shadow-md border border-gray-200">
 
-                                <p className="text-gray-600 mb-3">{project.description}</p>
+                                <p className="text-sm text-purple-600 font-semibold mb-2">
+                                    Project: {task.projectId?.projectTitle || "Project"}
+                                </p>
 
-                                <p className="mb-2">Type: {project.assignmentType}</p>
+                                <h3 className="text-xl font-semibold text-gray-800 mb-3">{task.title}</h3>
 
-                                {project.assignmentType === "Team" && (
-                                    <div className="mb-3">
-                                        <p className="font-semibold">Team: {project.teamId?.teamName}</p>
+                                <p className="text-gray-600 mb-4">{task.description}</p>
 
-                                        <p className="font-semibold mt-2">Team Leader: {project.teamId?.teamLeader?.name}</p>
+                                <p className="text-sm text-gray-600 mb-2">Category: {task.category}</p>
+                                <p className="text-sm text-gray-600 mb-2">Start Date: {new Date(task.startDate).toLocaleDateString()}</p>
+                                <p className="text-sm text-gray-600 mb-4">Due Date: {new Date(task.dueDate).toLocaleDateString()}</p>
 
-                                        <p className="font-semibold mt-2">Team Members:</p>
+                                {task.assignmentType === "Team" ? (
+                                    <div className="bg-purple-50 rounded-lg p-4 mb-4">
+                                        <h4 className="font-semibold text-gray-800 mb-3">Team Members Work</h4>
 
-                                        {project.teamId?.members?.map((member) => (
-                                            <div key={member._id} className="bg-gray-100 p-2 rounded-lg mt-2">
-                                                <p>{member.name}</p>
-                                                <p className="text-sm text-gray-500">{member.email}</p>
-                                            </div>
-                                        ))}
+                                        {task.individualWorks?.map(work => {
+                                            const isMyWork = work.assignedTo?._id?.toString() === userData._id?.toString();
+
+                                            return (
+                                                <div key={work._id} className="border-b border-gray-200 py-3 last:border-0">
+                                                    <p className="font-semibold text-gray-800">{work.assignedTo?.name}</p>
+                                                    <p className="text-sm text-gray-600">Role: {work.assignedRole}</p>
+                                                    <p className="text-sm text-gray-600">Status: {work.status}</p>
+
+                                                    {isMyWork && (
+                                                        <div className="mt-2">
+                                                            <label className="block text-sm font-semibold text-gray-700 mb-1">Update My Status</label>
+                                                            <select value={work.status} onChange={e => handleStatusChange(task._id, e.target.value)} className="w-full border border-purple-400 rounded-lg p-2 outline-none focus:ring-2 focus:ring-purple-500">
+                                                                <option value="Pending">Pending</option>
+                                                                <option value="In Progress">In Progress</option>
+                                                                <option value="Completed">Completed</option>
+                                                            </select>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div className="bg-purple-50 rounded-lg p-4 mb-4">
+                                        <p className="font-semibold text-gray-800">My Assigned Role</p>
+                                        <p className="text-sm text-gray-700 mb-3">{task.assignedRole}</p>
+                                        <p className="text-sm text-gray-600 mb-2">Current Status: {task.status}</p>
+
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Update My Status</label>
+                                        <select value={task.status} onChange={e => handleStatusChange(task._id, e.target.value)} className="w-full border border-purple-400 rounded-lg p-2 outline-none focus:ring-2 focus:ring-purple-500">
+                                            <option value="Pending">Pending</option>
+                                            <option value="In Progress">In Progress</option>
+                                            <option value="Completed">Completed</option>
+                                        </select>
                                     </div>
                                 )}
 
-                                <p className="mb-2">Start Date: {new Date(project.startDate).toLocaleDateString()}</p>
-
-                                <p className="mb-4">Due Date: {new Date(project.dueDate).toLocaleDateString()}</p>
-
-                                <label className="block font-semibold mb-2">Update Project Status</label>
-
-                                <select value={project.status} onChange={(e) => handleProjectStatusChange(project._id, e.target.value)} className="w-full border-2 border-purple-500 bg-purple-50 rounded-lg p-3 text-gray-800 cursor-pointer focus:ring-2 focus:ring-purple-400 outline-none">
-                                    <option value="Pending">Pending</option>
-                                    <option value="In Progress">In Progress</option>
-                                    <option value="Completed">Completed</option>
-                                </select>
-
                             </div>
                         ))}
 
                     </div>
                 ) : (
-                    <p className="text-gray-500">No projects assigned to you.</p>
+                    <div className="bg-white p-8 rounded-xl shadow text-center">
+                        <p className="text-gray-500">No tasks assigned to you.</p>
+                    </div>
                 )}
 
             </div>

@@ -1,41 +1,134 @@
 
 const Task = require("../models/task");
 const User = require("../models/user");
+const Team = require("../models/team");
+const Project = require("../models/project");
 
-// 1. CREATE TASK (ADMIN)
+const validateTeamWorks = (members, individualWorks) => {
+    if (!Array.isArray(individualWorks) || individualWorks.length !== members.length) {
+        return false;
+    }
+
+    const memberIds = members.map(member => member.toString());
+    const workIds = individualWorks.map(work => work.assignedTo?.toString());
+
+    if (new Set(workIds).size !== workIds.length) {
+        return false;
+    }
+
+    return memberIds.every(id => workIds.includes(id)) &&
+        individualWorks.every(work => work.assignedRole?.trim());
+};
+
+
+// CREATE TASK
 const createTask = async (req, res) => {
     try {
         const {
-            assignedTo,
+            projectId,
             title,
             description,
             category,
+            assignedRole,
+            individualWorks,
             startDate,
-            dueDate,
-            createdAt,
-            updatedAt
+            dueDate
         } = req.body;
 
-        const user = await User.findById(assignedTo);
-
-        if (!user) {
-            return res.status(404).json({
+        if (!projectId || !title || !description || !category || !startDate || !dueDate) {
+            return res.status(400).json({
                 success: false,
-                message: "Assigned user not found"
+                message: "Please provide all required task details"
             });
         }
 
-        const task = await Task.create({
+        if (!["Personal", "Work", "Study", "Other"].includes(category)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid category"
+            });
+        }
+
+        if (new Date(dueDate) < new Date(startDate)) {
+            return res.status(400).json({
+                success: false,
+                message: "Due date cannot be before start date"
+            });
+        }
+
+        const project = await Project.findById(projectId);
+
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found"
+            });
+        }
+
+        const taskData = {
+            projectId,
+            assignmentType: project.assignmentType,
             assignedBy: req.user.id,
-            assignedTo,
             title,
             description,
             category,
             startDate,
-            dueDate,
-            createdAt,
-            updatedAt
-        });
+            dueDate
+        };
+
+        if (project.assignmentType === "Individual") {
+            const user = await User.findById(project.assignedTo);
+
+            if (!user || user.role === "admin") {
+                return res.status(404).json({
+                    success: false,
+                    message: "Project assigned user not found"
+                });
+            }
+
+            if (!assignedRole?.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please enter assigned role"
+                });
+            }
+
+            taskData.assignedTo = project.assignedTo;
+            taskData.assignedRole = assignedRole;
+            taskData.teamId = null;
+            taskData.individualWorks = [];
+        }
+
+        if (project.assignmentType === "Team") {
+            const team = await Team.findById(project.teamId);
+
+            if (!team) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Project team not found"
+                });
+            }
+
+            if (!validateTeamWorks(team.members, individualWorks)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please assign a role to every team member"
+                });
+            }
+
+            taskData.assignedTo = null;
+            taskData.assignedRole = "";
+            taskData.teamId = team._id;
+
+            taskData.individualWorks = individualWorks.map(work => ({
+                assignedTo: work.assignedTo,
+                assignedRole: work.assignedRole,
+                workDescription: work.workDescription || work.assignedRole,
+                status: "Pending"
+            }));
+        }
+
+        const task = await Task.create(taskData);
 
         return res.status(201).json({
             success: true,
@@ -52,12 +145,16 @@ const createTask = async (req, res) => {
 };
 
 
-// 2. GET ALL TASKS (ADMIN)
+// GET ALL TASKS - ADMIN
 const getAllTasks = async (req, res) => {
     try {
         const tasks = await Task.find()
+            .populate("projectId", "projectTitle assignmentType")
             .populate("assignedTo", "name email")
-            .populate("assignedBy", "name email");
+            .populate("assignedBy", "name email")
+            .populate("teamId", "teamName")
+            .populate("individualWorks.assignedTo", "name email")
+            .sort({ startDate: -1 });
 
         return res.status(200).json({
             success: true,
@@ -74,12 +171,22 @@ const getAllTasks = async (req, res) => {
 };
 
 
-// 3. GET MY TASKS (USER)
+// GET MY TASKS - USER
+// Team members can see everyone's work and status in their team task.
 const getMyTasks = async (req, res) => {
     try {
         const tasks = await Task.find({
-            assignedTo: req.user.id
-        }).sort({ createdAt: -1 });
+            $or: [
+                { assignedTo: req.user.id },
+                { "individualWorks.assignedTo": req.user.id }
+            ]
+        })
+            .populate("projectId", "projectTitle assignmentType")
+            .populate("assignedTo", "name email")
+            .populate("assignedBy", "name email")
+            .populate("teamId", "teamName")
+            .populate("individualWorks.assignedTo", "name email")
+            .sort({ startDate: -1 });
 
         return res.status(200).json({
             success: true,
@@ -96,12 +203,15 @@ const getMyTasks = async (req, res) => {
 };
 
 
-// 4. GET TASK BY ID
+// GET TASK BY ID
 const getTaskById = async (req, res) => {
     try {
         const task = await Task.findById(req.params.id)
+            .populate("projectId", "projectTitle assignmentType")
             .populate("assignedTo", "name email")
-            .populate("assignedBy", "name email");
+            .populate("assignedBy", "name email")
+            .populate("teamId", "teamName")
+            .populate("individualWorks.assignedTo", "name email");
 
         if (!task) {
             return res.status(404).json({
@@ -110,14 +220,26 @@ const getTaskById = async (req, res) => {
             });
         }
 
-        if (
-            req.user.role !== "admin" &&
-            task.assignedTo._id.toString() !== req.user.id.toString()
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "Access denied"
-            });
+        if (req.user.role !== "admin") {
+            if (task.assignmentType === "Individual") {
+                if (task.assignedTo?._id.toString() !== req.user.id.toString()) {
+                    return res.status(403).json({
+                        success: false,
+                        message: "Access denied"
+                    });
+                }
+            } else {
+                const isMember = task.individualWorks.some(
+                    work => work.assignedTo?._id.toString() === req.user.id.toString()
+                );
+
+                if (!isMember) {
+                    return res.status(403).json({
+                        success: false,
+                        message: "Access denied"
+                    });
+                }
+            }
         }
 
         return res.status(200).json({
@@ -134,17 +256,18 @@ const getTaskById = async (req, res) => {
 };
 
 
-// 5. UPDATE TASK DETAILS (ADMIN)
+// UPDATE TASK - ADMIN
 const updateTask = async (req, res) => {
     try {
         const {
+            projectId,
             title,
             description,
             category,
+            assignedRole,
+            individualWorks,
             startDate,
-            dueDate,
-            assignedTo,
-            updatedAt
+            dueDate
         } = req.body;
 
         const task = await Task.findById(req.params.id);
@@ -156,25 +279,108 @@ const updateTask = async (req, res) => {
             });
         }
 
-        if (assignedTo) {
-            const user = await User.findById(assignedTo);
+        const selectedProjectId = projectId || task.projectId;
+        const project = await Project.findById(selectedProjectId);
 
-            if (!user) {
-                return res.status(404).json({
-                    success: false,
-                    message: "Assigned user not found"
-                });
-            }
-
-            task.assignedTo = assignedTo;
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found"
+            });
         }
 
+        const newStartDate = startDate || task.startDate;
+        const newDueDate = dueDate || task.dueDate;
+
+        if (new Date(newDueDate) < new Date(newStartDate)) {
+            return res.status(400).json({
+                success: false,
+                message: "Due date cannot be before start date"
+            });
+        }
+
+        task.projectId = selectedProjectId;
+        task.assignmentType = project.assignmentType;
         task.title = title ?? task.title;
         task.description = description ?? task.description;
         task.category = category ?? task.category;
-        task.startDate = startDate ?? task.startDate;
-        task.dueDate = dueDate ?? task.dueDate;
-        task.updatedAt = updatedAt ?? task.updatedAt;
+        task.startDate = newStartDate;
+        task.dueDate = newDueDate;
+
+        if (project.assignmentType === "Individual") {
+            const user = await User.findById(project.assignedTo);
+
+            if (!user || user.role === "admin") {
+                return res.status(404).json({
+                    success: false,
+                    message: "Project assigned user not found"
+                });
+            }
+
+            const newRole = assignedRole ?? (
+                task.assignmentType === "Individual" ? task.assignedRole : ""
+            );
+
+            if (!newRole?.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please enter assigned role"
+                });
+            }
+
+            task.assignedTo = project.assignedTo;
+            task.assignedRole = newRole;
+            task.teamId = null;
+            task.individualWorks = [];
+        }
+
+        if (project.assignmentType === "Team") {
+            const team = await Team.findById(project.teamId);
+
+            if (!team) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Project team not found"
+                });
+            }
+
+            let works = individualWorks;
+
+            if (!works && task.teamId?.toString() === team._id.toString()) {
+                works = task.individualWorks.map(work => ({
+                    assignedTo: work.assignedTo,
+                    assignedRole: work.assignedRole,
+                    workDescription: work.workDescription,
+                    status: work.status
+                }));
+            }
+
+            if (!validateTeamWorks(team.members, works)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please assign a role to every team member"
+                });
+            }
+
+            const oldWorks = task.individualWorks;
+
+            task.assignedTo = null;
+            task.assignedRole = "";
+            task.teamId = team._id;
+
+            task.individualWorks = works.map(work => {
+                const oldWork = oldWorks.find(
+                    item => item.assignedTo.toString() === work.assignedTo.toString()
+                );
+
+                return {
+                    assignedTo: work.assignedTo,
+                    assignedRole: work.assignedRole,
+                    workDescription: work.workDescription || work.assignedRole,
+                    status: work.status || oldWork?.status || "Pending"
+                };
+            });
+        }
 
         await task.save();
 
@@ -193,11 +399,11 @@ const updateTask = async (req, res) => {
 };
 
 
-// 6. UPDATE TASK STATUS (USER)
-
+// UPDATE TASK STATUS - USER
+// A team member can update only their own status.
 const updateTaskStatus = async (req, res) => {
     try {
-        const { status, updatedAt } = req.body;
+        const { status } = req.body;
 
         if (!["Pending", "In Progress", "Completed"].includes(status)) {
             return res.status(400).json({
@@ -215,15 +421,30 @@ const updateTaskStatus = async (req, res) => {
             });
         }
 
-        if (task.assignedTo.toString() !== req.user.id.toString()) {
-            return res.status(403).json({
-                success: false,
-                message: "You cannot update this task"
-            });
-        }
+        if (task.assignmentType === "Team") {
+            const myWork = task.individualWorks.find(
+                work => work.assignedTo.toString() === req.user.id.toString()
+            );
 
-        task.status = status;
-        task.updatedAt = updatedAt || new Date();
+            if (!myWork) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You cannot update this task"
+                });
+            }
+
+            myWork.status = status;
+
+        } else {
+            if (task.assignedTo?.toString() !== req.user.id.toString()) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You cannot update this task"
+                });
+            }
+
+            task.status = status;
+        }
 
         await task.save();
 
@@ -242,11 +463,10 @@ const updateTaskStatus = async (req, res) => {
 };
 
 
-
-// 7. DELETE TASK (ADMIN)
+// DELETE TASK - ADMIN
 const deleteTask = async (req, res) => {
     try {
-        const task = await Task.findById(req.params.id);
+        const task = await Task.findByIdAndDelete(req.params.id);
 
         if (!task) {
             return res.status(404).json({
@@ -254,8 +474,6 @@ const deleteTask = async (req, res) => {
                 message: "Task not found"
             });
         }
-
-        await Task.findByIdAndDelete(req.params.id);
 
         return res.status(200).json({
             success: true,
